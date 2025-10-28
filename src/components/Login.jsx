@@ -1,8 +1,11 @@
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { GithubAuthProvider, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import React, { useState } from 'react';
 import { auth } from '../firebase/firebase.config';
 
 const googleProvider = new GoogleAuthProvider();
+const gitHubProvider = new GithubAuthProvider();
+//for getting the email in github login
+gitHubProvider.addScope("user:email");
 
 const Login = () => {
 
@@ -18,6 +21,27 @@ const Login = () => {
         })
         .catch(error => {
             console.log(error);
+        })
+    }
+
+    const handleGitHubSignIn = () =>{
+        signInWithPopup(auth, gitHubProvider)
+        .then(result => {
+            console.log(result.user)
+            const loggedInUser = result.user; 
+            if(!loggedInUser.email){
+              if(loggedInUser.providerData){
+                const gitProvider = loggedInUser.providerData.find(p => p.providerId === "github.com")
+                 if(gitProvider && gitProvider.email){
+                    loggedInUser.email = gitProvider.email;
+                    
+                 }
+              }  
+            }
+            setUser(result.user)
+        })
+        .catch(error => {
+            console.log(error)
         })
     }
 
@@ -38,7 +62,10 @@ const Login = () => {
             
 
             {
-                user ?  <button onClick={handleSignOut}>SignOut</button> : <button onClick={handleSignIn}>Sign In With Google</button>
+                user ?  <button onClick={handleSignOut}>SignOut</button> : <>
+                <button onClick={handleSignIn}>Sign In With Google</button>
+                <button onClick={handleGitHubSignIn}>Sign In With GitHub</button>
+                </>
             }
             {user &&<div>
                 <h3>{user.displayName}</h3>
